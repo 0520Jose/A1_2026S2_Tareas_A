@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Inventario RPG</title>
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                background-color: #f0f2f5;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                height: 100vh;
+                margin: 0;
+            }
+            /*tarjeta principal*/
+            .card {
+                background-color: white;
+                padding: 30px;
+                border-radius: 8px;
+                box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+                width: 100%;
+                max-width: 500px;
+            }
+            h2 {
+                text-align: center;
+                color: #333;
+            }
+            /*contenedor del input y botón en fila*/
+            .form-group {
+                display: flex;
+                gap: 10px;
+                margin-bottom: 20px;
+            }
+            /*input de búsqueda*/
+            input {
+                flex: 1;
+                padding: 10px;
+                border: 1px solid #ccc;
+                border-radius: 4px;
+            }
+            /*botón de busqueda*/
+            button {
+                padding: 10px 20px;
+                background-color: #3e3e3e;
+                color: white;
+                border: none;
+                border-radius: 4px;
+                cursor: pointer;
+            }
+            /*efecto hover del botón*/
+            button:hover {
+                background-color: #2c2c2c;
+            }
+            /*caja de resultados, oculta por defecto*/
+            .result-box {
+                background-color: #e9ecef;
+                padding: 15px;
+                border-radius: 4px;
+                display: none;
+            }
+            /*estilo para mensajes de error*/
+            .error {
+                color: #dc3545;
+                font-weight: bold;
+                text-align: center;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="card">
+            <h2>Buscador de Inventario RPG</h2>
+            <!--campo de busqueda y botón-->
+            <div class="form-group">
+                <input type="text" id="itemBusqueda" placeholder="Ej. espada, pocion, mapa">
+                <button onclick="buscar()">Buscar</button>
+            </div>
+            <!--muestran los resultados de la busqueda-->
+            <div id="resultado" class="result-box"></div>
+        </div>
+        <script>
+            //función principal que busca un item en el servidor
+            async function buscar() {
+                //obtener el valor del input y limpiarlo
+                const item = document.getElementById('itemBusqueda').value.trim().toLowerCase();
+                const contenedorResultado = document.getElementById('resultado');
+                
+                //validar que el campo no este vacio
+                if (!item) {
+                    contenedorResultado.style.display = 'block';
+                    contenedorResultado.innerHTML = '<p class="error">Por favor ingresa un ítem.</p>';
+                    return;
+                }
+
+                try {
+                    //hacer la petición GET al servidor Flask
+                    const respuesta = await fetch(`http://localhost:5000/api/inventario/${item}`);
+                    const data = await respuesta.json();
+
+                    //mostrar la caja de resultados
+                    contenedorResultado.style.display = 'block';
+
+                    //si el servidor devolvió error, mostrarlo
+                    if (!respuesta.ok) {
+                        contenedorResultado.innerHTML = `<p class="error">${data.error}</p>`;
+                        return;
+                    }
+
+                    //mostrar los datos del inventario recibidos
+                    contenedorResultado.innerHTML = `
+                        <p><strong>Total de Ítems:</strong> ${data.TotalItems}</p>
+                        <p><strong>Inventario Invertido:</strong> [${data.InventarioInvertido.join(', ')}]</p>
+                        <p><strong>Inventario Ordenado (con duplicados):</strong> [${data.InventarioOrdenado.join(', ')}]</p>
+                        <p><strong>Inventario Único (sin duplicados):</strong> [${data.InventarioUnico.join(', ')}]</p>
+                    `;
+                } catch (error) {
+                    //mostrar error si no se puede conectar al servidor
+                    contenedorResultado.style.display = 'block';
+                    contenedorResultado.innerHTML = '<p class="error">Error de conexión con el servidor.</p>';
+                }
+            }
+        </script>
+    </body>
+</html>
